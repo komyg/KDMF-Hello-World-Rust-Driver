@@ -1,0 +1,62 @@
+extend = "target/rust-driver-makefile.toml"
+
+[config]
+load_script = '''
+#!@rust
+//! ```cargo
+//! [dependencies]
+//! wdk-build = "0.5.1"
+//! ```
+#![allow(unused_doc_comments)]
+
+wdk_build::cargo_make::load_rust_driver_makefile()?
+'''
+
+[tasks.driver]
+description = "Build, sign, and package the driver (release)"
+command = "cargo"
+args = ["make", "default", "--release"]
+
+[tasks.install]
+description = "Install the driver service (run as admin)"
+script_runner = "@shell"
+script = '''
+sc.exe create RustKmfdHello type= kernel binPath= "C:\Development\rust_kmfd_hello\target\release\rust_kmfd_hello_package\rust_kmfd_hello.sys"
+'''
+
+[tasks.start]
+description = "Start the driver"
+script_runner = "@shell"
+script = '''
+sc.exe start RustKmfdHello
+'''
+
+[tasks.stop]
+description = "Stop the driver"
+script_runner = "@shell"
+script = '''
+sc.exe stop RustKmfdHello
+'''
+
+[tasks.uninstall]
+description = "Stop and remove the driver service"
+script_runner = "@shell"
+script = '''
+sc.exe stop RustKmfdHello
+sc.exe delete RustKmfdHello
+'''
+
+[tasks.trust-cert]
+description = "Add the test certificate to Trusted Root (run as admin, one-time)"
+script_runner = "@shell"
+script = '''
+certutil -addstore Root "C:\Development\rust_kmfd_hello\target\release\rust_kmfd_hello_package\WDRLocalTestCert.cer"
+'''
+
+[tasks.enable-testsigning]
+description = "Enable test signing mode (run as admin, requires reboot)"
+script_runner = "@shell"
+script = '''
+bcdedit /set testsigning on
+echo Reboot required for test signing to take effect.
+'''
